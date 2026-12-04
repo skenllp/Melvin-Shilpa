@@ -13,8 +13,6 @@
   var openBtn = document.getElementById('openBtn');
   var revealBox = document.getElementById('reveal');
   var video = document.getElementById('revealVideo');
-  var secondVideo = null;
-  var onSecondVideo = false;
   var skipBtn = document.getElementById('skipBtn');
   var heroImg = document.getElementById('heroImg');
 
@@ -173,23 +171,6 @@
     return video && !video.error && video.readyState >= 3;
   }
 
-  function createSecondVideo() {
-    if (!video || secondVideo) return;
-    secondVideo = document.createElement('video');
-    secondVideo.className = 'reveal-video-second';
-    secondVideo.muted = true;
-    secondVideo.setAttribute('muted', '');
-    secondVideo.playsInline = true;
-    secondVideo.setAttribute('playsinline', '');
-    secondVideo.setAttribute('webkit-playsinline', '');
-    secondVideo.preload = 'auto';
-    secondVideo.disablePictureInPicture = true;
-    secondVideo.setAttribute('disablepictureinpicture', '');
-    secondVideo.setAttribute('controlslist', 'nodownload noplaybackrate noremoteplayback');
-    secondVideo.src = 'assets/video/second.mp4';
-    revealBox.insertBefore(secondVideo, revealBox.querySelector('.reveal-fade'));
-  }
-
   function beginVideoPreload() {
     if (!video) return;
 
@@ -215,15 +196,9 @@
     video.addEventListener('loadeddata', onReady);
 
     if (isVideoReady()) markVideoReady();
-
-    createSecondVideo();
-    if (secondVideo) {
-      try { secondVideo.load(); } catch (e) {}
-    }
   }
 
   beginVideoPreload();
-  wireSecondVideo();
 
   /* ---------------------------------------------------------
      4 · Hero gate  ·  never show until bg is loaded + decoded
@@ -379,71 +354,12 @@
       revealBox.classList.add('is-gone');
       revealBox.setAttribute('aria-hidden', 'true');
       try {
-        [video, secondVideo].forEach(function (v) {
-          if (!v) return;
-          v.pause();
-          v.removeAttribute('src');
-          while (v.firstChild) v.removeChild(v.firstChild);
-          v.load();
-        });
+        video.pause();
+        video.removeAttribute('src');
+        while (video.firstChild) video.removeChild(video.firstChild);
+        video.load();
       } catch (e) {}
     }, 900);
-  }
-
-  function activeVideo() {
-    return onSecondVideo && secondVideo ? secondVideo : video;
-  }
-
-  function freezeActiveVideo() {
-    var v = activeVideo();
-    try {
-      v.pause();
-      if (v.duration && isFinite(v.duration)) {
-        v.currentTime = Math.max(0, v.duration - 0.05);
-      }
-    } catch (e) {}
-  }
-
-  function playSecondVideo() {
-    if (finished || !secondVideo || onSecondVideo) return;
-    onSecondVideo = true;
-    clearTimeout(safety);
-    secondVideo.classList.add('is-active');
-    try { secondVideo.currentTime = 0; } catch (e) {}
-
-    function showSecond() {
-      video.style.visibility = 'hidden';
-      try { video.pause(); } catch (e) {}
-    }
-
-    var started = false;
-    var onPlaying = function () {
-      if (started) return;
-      started = true;
-      secondVideo.removeEventListener('playing', onPlaying);
-      showSecond();
-    };
-    secondVideo.addEventListener('playing', onPlaying);
-
-    var play = secondVideo.play();
-    if (play && play.then) {
-      play.then(function () {
-        if (!secondVideo.paused) showSecond();
-      }).catch(function () {
-        secondVideo.removeEventListener('playing', onPlaying);
-        finishReveal();
-      });
-    } else if (!secondVideo.paused) {
-      showSecond();
-    }
-
-    setTimeout(function () {
-      if (!started && !finished) finishReveal();
-    }, 4000);
-
-    safety = setTimeout(function () {
-      if (!finished) finishReveal();
-    }, PLAY_SAFETY_MS);
   }
 
   function finishReveal() {
@@ -453,7 +369,12 @@
     clearTimeout(readyWait);
 
     /* Freeze the last frame so the visitor never sees black while Hero decodes */
-    freezeActiveVideo();
+    try {
+      video.pause();
+      if (video.duration && isFinite(video.duration)) {
+        video.currentTime = Math.max(0, video.duration - 0.05);
+      }
+    } catch (e) {}
 
     ensureHeroReady().then(function () {
       revealHeroAndSite();
@@ -530,7 +451,7 @@
     setTimeout(function () { if (!finished && skipBtn) skipBtn.hidden = false; }, 5000);
 
     safety = setTimeout(function () {
-      if (!finished && !onSecondVideo && (video.readyState < 2 || video.paused)) finishReveal();
+      if (!finished && (video.readyState < 2 || video.paused)) finishReveal();
     }, PLAY_SAFETY_MS);
   }
 
@@ -586,36 +507,15 @@
   if (skipBtn) skipBtn.addEventListener('click', finishReveal);
 
   if (video) {
-    video.addEventListener('ended', function () {
-      if (finished) return;
-      if (secondVideo) playSecondVideo();
-      else finishReveal();
-    });
+    video.addEventListener('ended', finishReveal);
     video.addEventListener('error', function () {
       if (opening && !finished) finishReveal();
     });
     video.addEventListener('timeupdate', function () {
-      if (finished || onSecondVideo) return;
-      if (video.duration && video.duration - video.currentTime < 0.12) {
-        if (secondVideo) playSecondVideo();
-        else finishReveal();
-      }
+      if (video.duration && video.duration - video.currentTime < 0.12) finishReveal();
     });
     /* Re-warm hero mid-playback in case the early pass was aborted */
     video.addEventListener('playing', function () { ensureHeroReady(); }, { once: true });
-  }
-
-  function wireSecondVideo() {
-    if (!secondVideo || secondVideo._wired) return;
-    secondVideo._wired = true;
-    secondVideo.addEventListener('ended', finishReveal);
-    secondVideo.addEventListener('error', function () {
-      if (onSecondVideo && !finished) finishReveal();
-    });
-    secondVideo.addEventListener('timeupdate', function () {
-      if (!onSecondVideo || finished) return;
-      if (secondVideo.duration && secondVideo.duration - secondVideo.currentTime < 0.12) finishReveal();
-    });
   }
 
   /* ---------------------------------------------------------

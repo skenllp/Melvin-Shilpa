@@ -756,8 +756,7 @@ code {
   display: none
 }
 
-#revealVideo,
-.reveal-video-second {
+#revealVideo {
   position: absolute;
   inset: 0;
   z-index: 1;
@@ -766,14 +765,6 @@ code {
   object-fit: cover;
   object-position: center center;
   background: #0B0703;
-}
-
-.reveal-video-second {
-  visibility: hidden;
-}
-
-.reveal-video-second.is-active {
-  visibility: visible;
 }
 
 .reveal-fade {
