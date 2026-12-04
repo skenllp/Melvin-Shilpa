@@ -640,10 +640,10 @@
   }
 
   /* ---------------------------------------------------------
-     8 · Countdown  ·  23 Jan 2027, 15:00 IST
+     8 · Countdown  ·  23 Jan 2027, 10:30 IST
      --------------------------------------------------------- */
   (function countdown() {
-    var target = new Date('2027-01-23T15:00:00+05:30').getTime();
+    var target = new Date('2027-01-23T10:30:00+05:30').getTime();
     var d = document.getElementById('cdD'),
         h = document.getElementById('cdH'),
         m = document.getElementById('cdM'),
@@ -769,7 +769,7 @@
          Replace this URL with your deployed Google Apps Script web app URL.
          Steps: Extensions → Apps Script → paste the doPost code → Deploy → Web app
                 → set "Anyone" access → copy the URL below */
-      var GOOGLE_SHEET_URL = 'https://script.google.com/macros/s/AKfycbyFPqYjHB09WYccSFWrtPGTC29ICirvgoR3fG8L3cEY46jHjNKArIiYtjxON7800970/exec';
+      var GOOGLE_SHEET_URL = 'https://script.google.com/macros/s/AKfycbwcbycclRYy1s9p21WPuWhZagbvuAn6zICeFPagCQRrz77BsC9ui2CKza4h8U6ItyzM/exec';
 
       function showSuccess() {
         /* Change button to Thank You state */
