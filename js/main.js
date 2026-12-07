@@ -345,6 +345,7 @@
     /* Background fade first; typography follows */
     setTimeout(function () {
       if (heroEl) heroEl.classList.add('text-ready');
+      scheduleAutoScroll();
     }, TEXT_REVEAL_MS);
 
     revealBox.classList.remove('is-armed', 'is-on');
@@ -696,8 +697,96 @@
   else window.addEventListener('load', bootParticles);
 
   /* ---------------------------------------------------------
-     10 · Smooth anchor
+     10 · Smooth anchor & Hero-onwards auto-scroll
      --------------------------------------------------------- */
+  var autoScrollRaf = 0;
+  var autoScrollTimer = 0;
+  var autoScrollActive = false;
+  var prevScrollBehavior = '';
+
+  function stopAutoScroll() {
+    if (autoScrollTimer) {
+      clearTimeout(autoScrollTimer);
+      autoScrollTimer = 0;
+    }
+    if (autoScrollRaf) {
+      cancelAnimationFrame(autoScrollRaf);
+      autoScrollRaf = 0;
+    }
+    if (autoScrollActive) {
+      autoScrollActive = false;
+      document.documentElement.style.scrollBehavior = prevScrollBehavior;
+    }
+    window.removeEventListener('wheel', stopAutoScroll);
+    window.removeEventListener('touchstart', stopAutoScroll);
+    window.removeEventListener('pointerdown', onUserPointer);
+    window.removeEventListener('keydown', onUserKey);
+    document.removeEventListener('focusin', onUserFocus);
+  }
+
+  function onUserPointer(e) {
+    /* Allow toggling background music without cancelling auto-scroll */
+    if (e.target && e.target.closest && e.target.closest('#audioBtn')) return;
+    stopAutoScroll();
+  }
+
+  function onUserKey(e) {
+    var keys = ['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', 'Home', 'End', ' '];
+    if (keys.indexOf(e.key) !== -1) stopAutoScroll();
+  }
+
+  function onUserFocus(e) {
+    if (e.target && e.target.closest && e.target.closest('#rsvpForm')) {
+      stopAutoScroll();
+    }
+  }
+
+  function startAutoScroll() {
+    if (autoScrollActive || body.classList.contains('is-locked')) return;
+    var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduceMotion) return;
+
+    autoScrollActive = true;
+    var root = document.documentElement;
+    prevScrollBehavior = root.style.scrollBehavior;
+    root.style.scrollBehavior = 'auto';
+
+    window.addEventListener('wheel', stopAutoScroll, { passive: true });
+    window.addEventListener('touchstart', stopAutoScroll, { passive: true });
+    window.addEventListener('pointerdown', onUserPointer, { passive: true });
+    window.addEventListener('keydown', onUserKey);
+    document.addEventListener('focusin', onUserFocus);
+
+    var speedPxPerSec = 72;
+    var currentY = window.pageYOffset || root.scrollTop || 0;
+    var lastTime = 0;
+
+    function step(now) {
+      if (!autoScrollActive) return;
+      if (!lastTime) lastTime = now;
+      var dt = Math.min((now - lastTime) / 1000, 0.05);
+      lastTime = now;
+
+      var maxScroll = Math.max(0, root.scrollHeight - window.innerHeight);
+      currentY = Math.min(maxScroll, currentY + speedPxPerSec * dt);
+      window.scrollTo(0, currentY);
+
+      if (currentY >= maxScroll - 1) {
+        stopAutoScroll();
+        return;
+      }
+      autoScrollRaf = requestAnimationFrame(step);
+    }
+
+    autoScrollRaf = requestAnimationFrame(step);
+  }
+
+  function scheduleAutoScroll() {
+    if (autoScrollTimer || autoScrollActive) return;
+    /* Let the guest take in the hero first, then gently scroll onwards */
+    autoScrollTimer = setTimeout(startAutoScroll, 2200);
+  }
+
   document.addEventListener('click', function (e) {
     var a = e.target.closest ? e.target.closest('a[href^="#"]') : null;
     if (!a) return;
@@ -706,6 +795,7 @@
     var t = document.querySelector(id);
     if (!t) return;
     e.preventDefault();
+    stopAutoScroll();
     t.scrollIntoView({ behavior: 'smooth', block: 'start' });
   });
   /* ---------------------------------------------------------

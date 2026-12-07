@@ -980,39 +980,71 @@ body:not(.is-revealed) #site * {
 }
 
 .scroll-indicator {
-  display: flex;
-  flex-direction: column;
+  display: inline-flex;
+  flex-direction: row;
   align-items: center;
-  gap: 10px;
-  color: var(--brown);
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(27, 14, 16, .74);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(246, 226, 160, .62);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, .35), 0 0 12px rgba(212, 175, 55, .25);
+  color: #FFF8EC;
+  text-decoration: none;
+  animation: scrollCueFloat 2.6s var(--ease-soft) infinite;
+}
+
+.scroll-indicator:hover {
+  border-color: var(--gold-lt);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, .42), 0 0 16px rgba(212, 175, 55, .42);
 }
 
 .scroll-indicator__word {
-  font-size: 9.5px;
-  letter-spacing: .36em;
+  font-size: 8.5px;
+  font-weight: 500;
+  letter-spacing: .2em;
   text-transform: uppercase;
-  opacity: .72
+  color: #FFF8EC;
+  opacity: 1;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, .45);
 }
 
 .scroll-indicator__rail {
-  position: relative;
-  width: 1px;
-  height: 52px;
-  background: linear-gradient(180deg, rgba(122, 92, 67, .5), transparent);
-  overflow: visible;
+  display: none;
 }
 
 .scroll-indicator__dot {
-  position: absolute;
-  left: 50%;
-  top: 0;
-  width: 5px;
-  height: 5px;
-  margin-left: -2.5px;
-  border-radius: 50%;
-  background: var(--gold);
-  box-shadow: 0 0 10px rgba(193, 150, 47, .9);
-  animation: scrollDot 2.4s var(--ease-soft) infinite;
+  display: none;
+}
+
+.scroll-indicator__arrow {
+  width: 12px;
+  height: 12px;
+  color: var(--gold-lt);
+  margin-top: 0;
+  animation: scrollArrowBounce 1.8s var(--ease-soft) infinite;
+}
+
+@keyframes scrollCueFloat {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes scrollArrowBounce {
+  0%, 100% {
+    transform: translateY(0);
+    opacity: .75;
+  }
+  50% {
+    transform: translateY(3px);
+    opacity: 1;
+  }
 }
 
 @keyframes scrollDot {
@@ -1030,7 +1062,7 @@ body:not(.is-revealed) #site * {
   }
 
   100% {
-    transform: translateY(46px);
+    transform: translateY(12px);
     opacity: 0
   }
 }
