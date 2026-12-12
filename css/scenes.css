@@ -253,7 +253,7 @@ img.section-bg{
   }
   .scene--screen > picture.section-bg > img,
   .scene--screen > img.section-bg{
-    object-position:center 42%;
+    object-position:center center;
   }
 }
 @media (min-aspect-ratio: 16/10){
